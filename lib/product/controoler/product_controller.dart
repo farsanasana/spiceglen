@@ -1,105 +1,3 @@
-// import 'dart:developer';
-
-// import 'package:get/get.dart';
-// import 'package:spiceglen_admin/product/services/api_services_product.dart';
-
-// class ProductController extends GetxController {
-//   var isLoading = false.obs;
-//   var productDetails = {}.obs;
-
-//   Future<void> scanBarcodeAndLoadProduct(String barcode) async {
-//     isLoading(true);
-//     try {
-//       print("🔎 Scanned barcode: '$barcode'"); // Debug print
-
-//       final productId =
-//           await ProductService.getProductIdByBarcode(barcode.trim());
-
-//       print("📦 Product ID returned from service: $productId"); // Debug print
-
-//       if (productId != null) {
-//         await fetchProductDetails(productId);
-//       } else {
-//         Get.snackbar('Error', 'Product not found with this barcode.');
-//       }
-//     } catch (e) {
-//       print("❌ Error while scanning: $e"); // Debug print
-//       Get.snackbar('Error', 'Failed: $e');
-//     } finally {
-//       isLoading(false);
-//     }
-//   }
-// Future<void> fetchProductDetails(String id) async {
-//   try {
-//     log("📥 Fetching product details for ID: $id");
-
-//     final details = await ProductService.getProductDetails(id);
-
-//     print("✅ Product details response: $details");
-
-//     if (details != null && details.isNotEmpty) {
-//       productDetails.value = details;
-//       Get.toNamed('/product-detail');
-//     } else {
-//       log("❌ Product details is null or empty");
-//       Get.snackbar(
-//         'Error', 
-//         'Unable to fetch product details. Please try again.',
-//         duration: Duration(seconds: 3),
-//       );
-//     }
-//   } catch (e) {
-//     log("❌ Error while fetching product details: $e");
-//     Get.snackbar(
-//       'Error', 
-//       'Failed to load product details: ${e.toString()}',
-//       duration: Duration(seconds: 4),
-//     );
-//   }
-// }
-//   // Future<void> fetchProductDetails(String id) async {
-//   //   try {
-//   //     print("📥 Fetching product details for ID: $id"); // Debug print
-
-//   //     final details = await ProductService.getProductDetails(id);
-
-//   //     print("✅ Product details response: $details"); // Debug print
-
-//   //     if (details != null) {
-//   //       productDetails.value = details;
-//   //       Get.toNamed('/product-detail');
-//   //     } else {
-//   //       Get.snackbar('Error', 'Unable to fetch product details.');
-//   //     }
-//   //   } catch (e) {
-//   //     print("❌ Error while fetching product details: $e"); // Debug print
-//   //     Get.snackbar('Error', 'Failed: $e');
-//   //   }
-//   // }
-
-//   Future<void> updateStock(int addedStock) async {
-//     final productId = productDetails['id'].toString();
-//     try {
-//       print("🔄 Updating stock for product ID: $productId with +$addedStock"); // Debug print
-
-//       final success =
-//           await ProductService.updateStock(productId, addedStock);
-
-//       print("✅ Stock update success: $success"); // Debug print
-
-//       if (success) {
-//         Get.snackbar('Success', 'Stock updated.');
-//         await fetchProductDetails(productId);
-//       } else {
-//         Get.snackbar('Error', 'Stock update failed.');
-//       }
-//     } catch (e) {
-//       print("❌ Error while updating stock: $e"); // Debug print
-//       Get.snackbar('Error', 'Failed: $e');
-//     }
-//   }
-// }
-
 
 
 
@@ -108,22 +6,41 @@ import 'dart:developer';
 import 'package:get/get.dart';
 import 'package:spiceglen_admin/product/services/api_services_product.dart';
 
+
 class ProductController extends GetxController {
   var isLoading = false.obs;
-  var productDetails = {}.obs;
+  var productDetails = <String, dynamic>{}.obs;
 
   Future<void> scanBarcodeAndLoadProduct(String barcode) async {
     isLoading(true);
     try {
-      print("🔎 Scanned barcode: '$barcode'");
+      log("🔎 Scanned barcode: '$barcode'");
 
-      final productId = await ProductService.getProductIdByBarcode(barcode.trim());
+      // Get complete product data directly from barcode filter
+      final productData = await ProductService.getProductByBarcode(barcode.trim());
 
-      print("📦 Product ID returned from service: $productId");
+      log("📦 Product data returned from service: $productData");
+      log("📦 Product data type: ${productData.runtimeType}");
 
-      if (productId != null) {
-        await fetchProductDetails(productId);
+      if (productData != null) {
+        log("📦 Product data is not null, checking if empty...");
+        log("📦 Product data keys: ${productData.keys}");
+        log("📦 Product data length: ${productData.length}");
+
+        if (productData.isNotEmpty) {
+          productDetails.value = Map<String, dynamic>.from(productData);
+          log("✅ Navigating to product detail page");
+          Get.toNamed('/productDetail');
+        } else {
+          log("⚠️ Product data is empty");
+          Get.snackbar(
+            'Error', 
+            'Product data is empty',
+            duration: Duration(seconds: 3),
+          );
+        }
       } else {
+        log("⚠️ Product data is null");
         Get.snackbar(
           'Error', 
           'Product not found with this barcode.',
@@ -131,7 +48,7 @@ class ProductController extends GetxController {
         );
       }
     } catch (e) {
-      print("❌ Error while scanning: $e");
+      log("❌ Error while scanning: $e");
       Get.snackbar(
         'Error', 
         'Failed to scan barcode: ${e.toString()}',
@@ -142,63 +59,81 @@ class ProductController extends GetxController {
     }
   }
 
-  Future<void> fetchProductDetails(String id) async {
-    try {
-      log("📥 Fetching product details for ID: $id");
+  // Future<void> updateStock(int addedStock) async {
+  //   // Use safe null-aware access instead of null check operator
+  //   final productId = productDetails.value['id']?.toString();
+    
+  //   if (productId == null || productId.isEmpty) {
+  //     Get.snackbar('Error', 'No product selected');
+  //     return;
+  //   }
+    
+  //   try {
+  //     print("🔄 Updating stock for product ID: $productId with +$addedStock");
 
-      final details = await ProductService.getProductDetails(id);
+  //     final success = await ProductService.updateStock(productId, addedStock);
 
-      print("✅ Product details response: $details");
+  //     print("✅ Stock update success: $success");
 
-      if (details != null && details.isNotEmpty) {
-        productDetails.value = details;
-        Get.toNamed('/product-detail');
-      } else {
-        log("❌ Product details is null or empty");
-        Get.snackbar(
-          'Error', 
-          'Unable to fetch product details. Please try again.',
-          duration: Duration(seconds: 3),
-        );
-      }
-    } catch (e) {
-      log("❌ Error while fetching product details: $e");
-      Get.snackbar(
-        'Error', 
-        'Failed to load product details: ${e.toString()}',
-        duration: Duration(seconds: 4),
-      );
-    }
+  //     if (success) {
+  //       Get.snackbar('Success', 'Stock updated successfully.');
+  //       // Update local product data with safe null handling
+  //       final currentStock = productDetails.value['stock'];
+  //       if (currentStock != null) {
+  //         productDetails.value = {
+  //           ...productDetails.value,
+  //           'stock': (currentStock as int) + addedStock
+  //         };
+  //       }
+  //     } else {
+  //       Get.snackbar('Error', 'Stock update failed. Please try again.');
+  //     }
+  //   } catch (e) {
+  //     print("❌ Error while updating stock: $e");
+  //     Get.snackbar(
+  //       'Error', 
+  //       'Failed to update stock: ${e.toString()}',
+  //       duration: Duration(seconds: 4),
+  //     );
+  //   }
+  // }
+
+Future<void> updateStockAndExpiry(int addedStock, String expiryDate) async {
+  final productId = productDetails['id']?.toString();
+
+  if (productId == null || productId.isEmpty) {
+    Get.snackbar('Error', 'No product selected');
+    return;
   }
 
-  Future<void> updateStock(int addedStock) async {
-    final productId = productDetails['id'].toString();
-    
-    if (productId.isEmpty) {
-      Get.snackbar('Error', 'No product selected');
-      return;
+  try {
+    print("🔄 Updating stock & expiry for product ID: $productId");
+
+    final stockSuccess = await ProductService.updateStock(productId, addedStock);
+    final expirySuccess = await ProductService.updateExpiry(productId, expiryDate);
+
+    if (stockSuccess && expirySuccess) {
+      Get.snackbar('Success', 'Stock & expiry updated successfully.');
+
+      final currentStock = productDetails['stock'] ?? 0;
+      productDetails.assignAll({
+        ...productDetails,
+        'stock': (currentStock as int) + addedStock,
+        'expiry_date': expiryDate,
+      });
+    } else {
+      Get.snackbar('Error', 'Failed to update stock or expiry. Please try again.');
     }
-    
-    try {
-      print("🔄 Updating stock for product ID: $productId with +$addedStock");
-
-      final success = await ProductService.updateStock(productId, addedStock);
-
-      print("✅ Stock update success: $success");
-
-      if (success) {
-        Get.snackbar('Success', 'Stock updated successfully.');
-        await fetchProductDetails(productId); // Refresh the product details
-      } else {
-        Get.snackbar('Error', 'Stock update failed. Please try again.');
-      }
-    } catch (e) {
-      print("❌ Error while updating stock: $e");
-      Get.snackbar(
-        'Error', 
-        'Failed to update stock: ${e.toString()}',
-        duration: Duration(seconds: 4),
-      );
-    }
+  } catch (e) {
+    print("❌ Error while updating stock & expiry: $e");
+    Get.snackbar(
+      'Error',
+      'Failed to update: ${e.toString()}',
+      duration: Duration(seconds: 4),
+    );
   }
+}
+
+
+
 }

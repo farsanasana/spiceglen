@@ -25,8 +25,8 @@ class LoginViewss extends StatelessWidget {
 
               SizedBox(height: 20),
               Text(
-                "Welcome back! Glad to see you, Again!",
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                "Welcome back! Glad \n to see you, Again!",
+                style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
               ),
               SizedBox(height: 30),
 
